@@ -9,10 +9,16 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// PAGES_BUILD=1 makes the static copy for GitHub Pages: one client-rendered shell
+// under /portfolio/, no server. See .github/workflows/deploy-pages.yml.
+const pagesBuild = process.env["PAGES_BUILD"] === "1";
+
 export default defineConfig({
+  ...(pagesBuild ? { nitro: false as const, vite: { base: "/portfolio/" } } : {}),
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+    ...(pagesBuild ? { spa: { enabled: true }, router: { basepath: "/portfolio" } } : {}),
   },
 });

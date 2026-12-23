@@ -126,7 +126,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Manrope:wght@300..700&family=JetBrains+Mono:wght@400;500&family=Vazirmatn:wght@300..800&display=swap",
       },
-      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "icon", href: `${import.meta.env.BASE_URL}favicon.svg`, type: "image/svg+xml" },
     ],
   }),
   shellComponent: RootShell,
@@ -161,6 +161,13 @@ function RootComponent() {
   const dict = Route.useLoaderData();
   const { lang } = Route.useSearch();
   const navigate = Route.useNavigate();
+
+  // Keeps <html lang dir> right when the page was not rendered on a server (the static copy).
+  useEffect(() => {
+    const current = lang ?? "en";
+    document.documentElement.lang = current;
+    document.documentElement.dir = isRtl(current) ? "rtl" : "ltr";
+  }, [lang]);
 
   // A returning visitor with no language in the link gets the one they chose last time.
   useEffect(() => {

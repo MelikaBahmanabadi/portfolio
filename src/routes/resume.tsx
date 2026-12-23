@@ -5,6 +5,7 @@ import { SiteLayout } from "@/components/site/site-layout";
 import { education, experience, profile, publications, resumeSkills, socialLinks } from "@/data/profile";
 import { showcaseProjects } from "@/data/projects";
 import { RESUME_SUMMARY } from "@/lib/resume-pdf";
+import { publicPath } from "@/lib/static-host";
 
 const TITLE = "Résumé | Melika Bahmanabadi, AI Engineer";
 const DESCRIPTION = "Résumé of Melika Bahmanabadi: AI Engineer working on LLM applications, AI agents, computer vision and speech analytics.";
@@ -44,7 +45,7 @@ function ResumePage() {
             <button type="button" onClick={() => window.print()} className="glass inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium">
               <Printer className="size-4" /> Print
             </button>
-            <a href="/resume.pdf" download className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground shadow-glow">
+            <a href={publicPath("resume.pdf")} download className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground shadow-glow">
               <Download className="size-4" /> Download PDF
             </a>
           </div>

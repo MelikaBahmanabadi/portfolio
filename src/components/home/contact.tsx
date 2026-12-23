@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { profile, socialLinks } from "@/data/profile";
 import { BUDGET_OPTIONS, SERVICE_OPTIONS, TIMELINE_OPTIONS, inquirySchema } from "@/lib/inquiry";
 import { submitInquiry } from "@/lib/inquiry.functions";
+import { STATIC_HOST } from "@/lib/static-host";
 import { GithubIcon, LinkedinIcon } from "@/components/site/icons";
 import { Reveal } from "@/components/site/reveal";
 
@@ -128,7 +129,20 @@ export function Contact() {
         </Reveal>
 
         <Reveal delay={100} className="glass rounded-[2rem] p-6 sm:p-9">
-          {sent ? (
+          {STATIC_HOST ? (
+            <div className="grid min-h-[20rem] place-items-center text-center">
+              <div>
+                <LinkedinIcon className="mx-auto size-12 text-primary" />
+                <h3 className="display mt-5 text-4xl">{t("Project inquiry")}</h3>
+                <p className="mx-auto mt-3 max-w-sm leading-relaxed text-muted-foreground">
+                  {t("This copy of the site cannot store messages. Please send me your idea on LinkedIn.")}
+                </p>
+                <a href={socialLinks.linkedin} target="_blank" rel="noreferrer" className="mt-7 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3.5 font-medium text-primary-foreground shadow-glow">
+                  {t("Message on LinkedIn")} <ArrowUpRight className="size-4" />
+                </a>
+              </div>
+            </div>
+          ) : sent ? (
             <div role="status" className="grid min-h-[28rem] place-items-center text-center">
               <div>
                 <CheckCircle2 className="mx-auto size-14 text-success" />

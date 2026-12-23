@@ -9,6 +9,7 @@
  */
 import type { InferenceSession, Tensor } from "onnxruntime-web/wasm";
 
+import { assetUrl } from "@/lib/static-host";
 import plateModel from "@/assets/plates-plate_detection.onnx.asset.json";
 import charModel from "@/assets/plates-char_Recognition.onnx.asset.json";
 
@@ -75,7 +76,7 @@ export function loadModels(onProgress: (fraction: number) => void): Promise<Load
       received += bytes;
       onProgress(Math.min(1, received / MODEL_BYTES));
     };
-    const [plateBytes, charBytes] = await Promise.all([fetchModel(plateModel.url, tick), fetchModel(charModel.url, tick)]);
+    const [plateBytes, charBytes] = await Promise.all([fetchModel(assetUrl(plateModel.url), tick), fetchModel(assetUrl(charModel.url), tick)]);
     const options = { executionProviders: ["wasm"] };
     const plate = await ort.InferenceSession.create(plateBytes, options);
     const chars = await ort.InferenceSession.create(charBytes, options);
