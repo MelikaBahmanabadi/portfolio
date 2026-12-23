@@ -1,108 +1,44 @@
-# Melika Bahman-Abadi — AI Engineer portfolio
+# Welcome to your Lovable project
 
-A premium, single-page portfolio with dedicated case studies, a generated PDF
-resume and live GitHub integration. Built with Next.js (App Router), React and
-hand-written CSS.
+This project was built with [Lovable](https://lovable.dev).
 
-## What's inside
+## Build with Lovable
 
-| Route | Purpose |
-| --- | --- |
-| `/` | Home: hero, about, expertise, projects, GitHub activity, experience, resume, contact |
-| `/projects/[slug]` | Case study: overview, problem, features, architecture, stack, source |
-| `/resume` | Full resume, print-friendly |
-| `/resume.pdf` | Generated PDF resume download |
-| `/api/contact` | Contact-form endpoint (validation + storage + optional email) |
-| `/sitemap.xml`, `/robots.txt` | SEO plumbing |
+Open your project in the [Lovable editor](https://lovable.dev) and keep building.
 
-## Content lives in data, not components
+- **Ship faster**: describe what you want to build and Lovable handles the code.
+- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
+- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
 
-- `data/profile.ts` — bio, expertise, experience, education, publications,
-  social links, resume skills. Everything the site says about Melika comes from
-  here.
-- `data/projects.ts` — curated project catalogue with categories, stack,
-  problem/features/architecture copy, repository and live-demo URLs.
+## Development
 
-Both files only contain verified information (GitHub profile, repository
-READMEs, arXiv papers). LinkedIn blocks automated access, so employment dates
-and degree details are intentionally absent — add them in `data/profile.ts` when
-you have them, and the timeline, resume page and PDF update automatically.
+Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
-## Adding a project
-
-Append an entry to `projects` in `data/projects.ts`. The card grid, filters,
-case-study page, sitemap and PDF resume all pick it up. Set `embedUrl` to the
-deployed URL when the site can be shown in an iframe; the featured card will
-then offer an in-page live preview.
-
-## Run locally
-
-```bash
-npm install
-npm run dev        # http://localhost:3000
+```sh
+git clone <this-repository-url>
+cd <repository-name>
+npm i
+npm run dev
 ```
 
-Production build:
+## Built with
 
-```bash
-npm run build
-npm start
+- TanStack Start
+- TypeScript
+- React
+- Tailwind CSS
+
+## GitHub Pages copy
+
+The same code builds a static copy for GitHub Pages (`.github/workflows/deploy-pages.yml`):
+
+```
+bun install
+bun scripts/pages-prebuild.ts      # unpacks media-pack/*.tar into public/media, writes public/resume.pdf
+PAGES_BUILD=1 VITE_STATIC_HOST=1 bunx vite build
+bun scripts/pages-postbuild.ts dist/client
 ```
 
-The Base44 sandbox uses `docker-compose.base44.yml` instead — see `AGENTS.md`.
-
-## Deploy to GitHub Pages
-
-The site is published as a static export to
-<https://melikabahmanabadi.github.io/portfolio/> by
-`.github/workflows/deploy-pages.yml` on every push to `main`.
-
-The first run enables Pages itself (`configure-pages` with `enablement: true`,
-using the workflow's `pages: write` permission). If the token is not allowed to
-create the site, enable it once under **Settings → Pages → Build and
-deployment → Source: “GitHub Actions”**, then re-run the workflow from the
-Actions tab.
-
-How the export is built:
-
-- `NEXT_PUBLIC_STATIC_EXPORT=1` makes `next.config.ts` emit `out/` with
-  `basePath: /portfolio` (project pages live under the repository name), static
-  images and `trailingSlash` routing.
-- The same flag prefixes plain links to exported files (`lib/site.ts`), so the
-  résumé PDF and Open Graph URLs resolve under the subpath.
-- GitHub Pages has no server, so the contact form is replaced on the published
-  build by a LinkedIn call to action. `POST /api/contact` still works in local
-  dev and on any Node host.
-
-Reproduce the published build locally:
-
-```bash
-NEXT_PUBLIC_STATIC_EXPORT=1 \
-NEXT_PUBLIC_SITE_URL=https://melikabahmanabadi.github.io/portfolio \
-npm run build          # emits out/
-```
-
-## GitHub integration
-
-`lib/github.ts` reads the public API with a one-hour cache and degrades to the
-curated data if it is unavailable. Set `GITHUB_TOKEN` (read-only, `public_repo`
-is enough) to raise the rate limit.
-
-## Contact form
-
-`POST /api/contact` validates the submission, appends it to
-`.data/messages.jsonl` (git-ignored, created at runtime) and — when
-`RESEND_API_KEY` and `CONTACT_TO_EMAIL` are set — emails it through Resend. No
-credentials are required to run the site; the form reports success either way
-because the message is persisted.
-
-## Design notes
-
-Navy `#17243D`, dusty rose `#B78D9E`, warm rose `#D6A9B5`, cream `#FAF5F1`,
-warm white `#FFFCFA` and muted grey `#777580`, taken from the portrait. Fraunces
-for display type, Inter for body text. Organic blobs and rounded cards carry the
-editorial warmth of the reference layout; navy bands and rose accents keep the
-identity professional.
-
-Motion is limited to scroll reveals, hover lifts and one soft pulse, and is
-disabled under `prefers-reduced-motion`.
+On Pages nothing runs on a server: the contact form is replaced by a LinkedIn link, the résumé PDF is
+written at build time and GitHub activity is read by the browser. Photos and the two plate models live in
+`media-pack/*.tar` (made with `scripts/pages-pack.ts`).

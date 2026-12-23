@@ -1,12 +1,11 @@
 name: Deploy to GitHub Pages
 
-# Static export of the portfolio to https://melikabahmanabadi.github.io/portfolio/
-# The first run creates the Pages site (configure-pages, enablement: true); after
-# that every push to main reloads and redeploys it.
+# Builds the static copy of the portfolio for https://melikabahmanabadi.github.io/portfolio/
+# Every push to main builds and deploys. A push to redesign only builds, as a check.
 
 on:
   push:
-    branches: [main]
+    branches: [main, redesign]
   workflow_dispatch:
 
 permissions:
@@ -15,7 +14,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -24,30 +23,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
+      - uses: oven-sh/setup-bun@v2
 
-      - run: npm ci
+      - run: bun install --frozen-lockfile
 
-      - name: Build static export
-        run: npm run build
+      - name: Unpack media and write the résumé PDF
+        run: bun scripts/pages-prebuild.ts
+
+      - name: Build the static copy
+        run: bunx vite build
         env:
-          NEXT_PUBLIC_STATIC_EXPORT: "1"
-          NEXT_PUBLIC_SITE_URL: https://melikabahmanabadi.github.io/portfolio
+          PAGES_BUILD: "1"
+          VITE_STATIC_HOST: "1"
 
-      - uses: actions/configure-pages@v5
+      - name: Turn the shell into index.html and 404.html
+        run: bun scripts/pages-postbuild.ts dist/client
+
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/configure-pages@v5
+
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
         with:
-          # Creates the Pages site on the first run; afterwards it only reads config.
-          enablement: true
-
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: out
+          path: dist/client
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:

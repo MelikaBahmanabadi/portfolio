@@ -1,82 +1,47 @@
-# Agent notes — Melika portfolio
+<!-- LOVABLE:BEGIN -->
+> [!IMPORTANT]
+> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
+> published git history — force pushing, or rebasing/amending/squashing commits
+> that are already pushed — as it rewrites history on Lovable's side and the
+> user will likely lose their project history.
+>
+> Commits you push to the connected branch sync back to Lovable and show up in
+> the editor, so keep the branch in a working state.
 
-## Running it here
+## What Lovable manages
 
-```bash
-docker compose -f docker-compose.base44.yml up -d
-```
+Rules outside this block are the project's own. Change the pieces below in
+Lovable, not by hand. With the [Lovable MCP](https://mcp.lovable.dev)
+connected, `send_message` asks Lovable to do it; otherwise ask the user to
+use the editor.
 
-One service (`web`, `node:22`) runs `npm install && npm run dev` on host port
-3000 from the bind-mounted source. Dependencies live in the `node_modules`
-volume, installed at container start from `package.json`; there is no
-`package-lock.json` committed yet, and adding one is safe (the start command
-uses `npm install`, so it will simply be respected).
+- **Database.** Do not add or edit `supabase/migrations/` or `drizzle/`.
+  Ask Lovable to change the schema.
+- **Generated files.** Do not edit a file whose header says it is automatically
+  generated.
+- **AI gateway.** Keep model calls on Lovable's gateway, and keep
+  `LOVABLE_API_KEY` out of browser code.
+- **Connectors.** Lovable provides native connectors. `list_connectors` shows
+  which are enabled; `get_connector_setup_url` only returns the dashboard link. When a
+  connector is enabled, calls go through the connector gateway and need
+  `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
+  own key and store it in Secrets.
+- **Secrets.** Lovable manages them. Do not put secret values in the repo.
+<!-- LOVABLE:END -->
 
-Health: `curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/`
+## Project rules
 
-## Verification worth repeating
+- **Content is data.** Profile, services and projects live in `src/data/*`; pages render from them. Why: the home page, case studies, résumé page and résumé PDF must never disagree.
+- **Only verified facts.** Copy about Melika and her projects comes from her GitHub repositories and papers; unknown details (dates, degree titles, email, metrics) are omitted, not invented. Why: the portfolio's credibility depends on it.
+- **Each demo is a module** under `src/demos/<name>/` (logic and data separate from the React view) with a thin route at `src/routes/demos.<slug>.tsx` wrapped in `DemoShell`. Why: demos stay independently maintainable.
+- **Demos disclose what is real.** Every demo states whether results are live, recorded or simulated (`demoKind` in `src/data/projects.ts`, `ToneBadge` in the UI); simulated flows never claim to have sent or computed anything. Why: no fake AI.
+- **Ported logic stays faithful.** Formulas and rules ported from a source repository cite the source file in a comment and are covered in `src/test/demo-rules.test.ts`. Why: a demo must behave like the product it represents.
+- **Generated data files** (`src/demos/*/{menu,catalogue,exercises,results}.ts`) are produced from the source repositories; regenerate rather than hand-edit. Why: they mirror the repos.
+- **Photos are CDN assets.** Images are `.asset.json` pointers under `src/assets/<group>/`, resolved with `image()` from `src/assets/images.ts`. Why: binaries stay out of the repository.
+- **Theme tokens only.** Dark is the default theme, light is opt-in via the `dark` class on `<html>`; per-demo accents are `.theme-*` classes in `src/styles.css`. Why: both themes must work everywhere.
+- **Plate models run client-side** with `onnxruntime-web/wasm`, loaded on demand; the WASM runtime comes from jsDelivr at the pinned version in `src/demos/plates/yolo.ts`, which must match `package.json`. Why: no server inference, and mismatched versions fail to load.
+- **Project inquiries** are stored in `project_inquiries` through a server function and reported with `notifyOwner`; visitors never read that table. Why: every lead must reach the owner.
+- **Translations are generated.** English in `src/data/*` and in `t("…")` / `msg("…")` calls is the source text; `bun scripts/i18n-translate.ts` fills `src/i18n/locales/<lang>.<group>.json`, keyed by `keyOf(english)`. The language is the `lang` search param on the root route, kept across links. Why: one source of truth, and a locale loads only when shown.
+- **Right-to-left is first class.** Site components use logical classes (`ps-`, `ms-`, `start-`, `border-s`); demo interiors and the résumé keep their original language inside `dir="ltr"`. Why: Arabic and Persian mirror the layout.
+- **One codebase, two hosts.** Lovable runs the full app; `PAGES_BUILD=1 VITE_STATIC_HOST=1` builds a client-rendered copy for GitHub Pages under `/portfolio/` (`.github/workflows/deploy-pages.yml`, `scripts/pages-*.ts`). Anything that needs a server checks `STATIC_HOST` from `src/lib/static-host.ts` and degrades honestly; asset and root-file URLs go through `assetUrl()` / `publicPath()`. Why: Pages serves files only.
 
-- `docker compose -f docker-compose.base44.yml exec -T web npm run typecheck`
-- Home renders the hero, 11 project cards, the featured live demo and the
-  GitHub activity block (the last one needs outbound access to api.github.com;
-  it degrades to a link if rate-limited).
-- `/projects/persian-asr-pipeline` renders a full case study.
-- `/resume.pdf` returns a 2-page PDF (`%PDF-1.4`, valid `startxref`).
-- `POST /api/contact` with an invalid email returns 400; a valid payload returns
-  `{"ok":true}` and appends to `.data/messages.jsonl`.
-
-## Things that are intentional
-
-- **No LinkedIn-sourced content.** LinkedIn blocks automated access. Experience
-  dates, degree title and any older roles are missing rather than invented.
-  `data/profile.ts` is the single place to add them.
-- **No fabricated demos.** The only embedded live site is the real GitHub Pages
-  deployment (`melikabahmanabadi.github.io/real-estate-website`), which sends no
-  frame-blocking headers. Other projects link to source only.
-- **Designed project plates, not fake screenshots.** Cards use the typographic
-  `ProjectCover` component; there is no simulated UI pretending to be a product.
-- **Contact form storage.** Submissions go to `.data/messages.jsonl`
-  (git-ignored). Email delivery is optional via `RESEND_API_KEY` +
-  `CONTACT_TO_EMAIL`; without them the form still succeeds because the message
-  is persisted.
-
-## Sandbox-only configuration
-
-`next.config.ts` appends the preview origin to `allowedDevOrigins` **only** when
-`BASE44_PREVIEW_MODE === "1"` and `BASE44_PUBLIC_HOST_SUFFIX` is set. With the
-flag unset (local dev, CI, production build) Next keeps its defaults. The origin
-must be the public preview host (`3000-<suffix>`), never the sandbox host.
-
-## GitHub Pages deployment
-
-`.github/workflows/deploy-pages.yml` builds a static export and publishes it to
-<https://melikabahmanabadi.github.io/portfolio/>. It runs on pushes to `main`
-(and on manual dispatch). The first run creates the Pages site itself:
-`configure-pages` runs with `enablement: true` under `pages: write`. If the token
-may not create it, `GET /repos/:owner/:repo/pages` returns 404 and the step
-fails — enable Pages once under Settings → Pages → Source "GitHub Actions", then
-re-run the workflow.
-
-- `NEXT_PUBLIC_STATIC_EXPORT=1` is the only switch, set by the workflow. It makes
-  `next.config.ts` export to `out/` with `basePath: /portfolio` and static images.
-  Keep that base path in sync with `lib/site.ts`.
-- Plain `<a href>` and metadata files bypass Next's basePath rewrite, so they go
-  through `asset()` from `lib/site.ts`. `next/image` with a static import and
-  metadata image/canonical URLs already get the base path applied by Next — don't
-  prefix those twice.
-- Static export requires route handlers to be static: `/resume.pdf` and the
-  `robots`/`sitemap` routes carry `export const dynamic = "force-static"`. A
-  dotted route segment (`app/resume.pdf/route.ts`) keeps the `.pdf` filename in
-  the export.
-- `POST /api/contact` cannot exist on Pages, so `components/contact.tsx` renders a
-  LinkedIn fallback when the flag is set. The server endpoint is untouched for
-  dev/production.
-
-Reproduce the published build and check it under its real subpath:
-
-```bash
-NEXT_PUBLIC_STATIC_EXPORT=1 NEXT_PUBLIC_SITE_URL=https://melikabahmanabadi.github.io/portfolio npx next build
-# out/ serves at /portfolio — index.html must reference /portfolio/_next/...,
-# out/resume.pdf must start with %PDF, and sitemap/og:image URLs must carry the
-# subpath exactly once.
-```
